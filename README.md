@@ -8,6 +8,8 @@ Its main feature is how it's tested. A simulated file system cuts power at a ran
 
 ## Design
 
+The byte layout of every page and log record is in [docs/FORMAT.md](docs/FORMAT.md).
+
 ```
  keel_put/get/del/scan ─┐
                         ▼
@@ -35,17 +37,21 @@ Its main feature is how it's tested. A simulated file system cuts power at a ran
 
 `keel_sim` is an in-memory file system. For each file it keeps the contents as of the last sync plus the list of writes since then. At a chosen I/O operation every call starts failing. `keel_sim_crash()` then rebuilds each file, picking per file one of: drop all unsynced writes, keep all, or keep each 512-byte sector with probability ½. That last mode models reordered and torn writes.
 
-Each run: dry-run a seeded workload to count I/O operations, re-run it with a crash at a uniformly random operation, simulate the reboot, optionally crash again within the first 12 operations of recovery, then reopen and compare every key to a reference model. Half the runs insert keys in ascending order to exercise the append-aware split.
+Each run: dry-run a seeded workload to count I/O operations, re-run it with a crash at a chosen operation, simulate the reboot, optionally crash again within the first 12 operations of recovery, then reopen and compare every key to a reference model. Half the runs insert keys in ascending order to exercise the append-aware split.
 
-**Does the harness catch real bugs?** I broke the protocol on purpose (mutation testing, small-node build, 400 runs each):
+Crash points are uniform over the run, except that every third run crashes within three operations of a log truncation seen in the dry run. That steering was added after the first version of the harness missed a checkpoint-ordering bug most of the time (below).
 
-| injected bug | failing runs |
-|---|---:|
-| commit returns before the log is `fsync`ed | 261 / 400 |
-| recovery replays the unfinished transaction at the log tail | 91 / 400 |
-| checkpoint truncates the log before syncing the data file | 11 / 400 |
+**Does the harness catch real bugs?** `tests/mutations.py` breaks the protocol three ways, rebuilds with small nodes, and counts the runs (out of 400) that detect each bug. The uniform column is the harness without steering.
 
-The third bug has a narrow window, and uniform crash points rarely hit it. Steering crash points toward checkpoints is the obvious next improvement to the harness.
+| mutation | mixed (default) | uniform only |
+|---|---:|---:|
+| commit returns before the log is `fsync`ed | 192 | 222 |
+| recovery replays the unfinished transaction at the log tail | 69 | 73 |
+| checkpoint truncates the log before syncing the data file | **24** | 7 |
+
+Steering costs a little on the first two, which can happen anywhere in a run, and more than triples detection of the checkpoint bug, which can only happen in a few operations around each checkpoint. CI runs the mutation check (200 runs) and fails if any mutation goes undetected.
+
+An earlier version of this README reported 261, 91 and 11. Those came from hand edits that weren't recorded, so they can't be reproduced; the table above replaces them.
 
 ## Write amplification vs. batch size
 
@@ -87,6 +93,7 @@ make test        # full-size nodes, then 4-entry nodes (deep trees, constant evi
 make test-asan   # AddressSanitizer + UBSan
 make valgrind
 make bench       # or: ./build/bench 100000 --nosync
+make mutations   # about 2 minutes
 ```
 
 ## Layout
@@ -98,7 +105,11 @@ src/btree.c          B+tree, scans, invariant checker
 src/vfs_posix.c      real files
 src/vfs_sim.c        simulated power loss
 tests/test_keel.c    model-based, ordered-insert, rollback, oversized-txn and crash tests
+tests/mutations.py   checks the crash tests catch three protocol bugs
 bench/bench.c        write amplification benchmark
+docs/FORMAT.md       byte layout of pages and log records
 ```
 
-Built with AI pair-programming (Claude). See `NOTES.md` for a walkthrough of the code.
+Changes are listed in [CHANGES.md](CHANGES.md).
+
+keel was written with an AI pair programmer (Claude), which is why most commits are authored by Claude.
