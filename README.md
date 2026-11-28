@@ -1,5 +1,7 @@
 # keel
 
+[![ci](https://github.com/Diyanshu009/keel/actions/workflows/ci.yml/badge.svg)](https://github.com/Diyanshu009/keel/actions/workflows/ci.yml)
+
 A small embedded key-value storage engine in C: an on-disk B+tree, a buffer pool, and a write-ahead log with transactions and crash recovery. About 1,200 lines of C including the crash simulator, no dependencies.
 
 Its main feature is how it's tested. A simulated file system cuts power at a random I/O operation, keeps an arbitrary subset of the unsynced writes (torn to 512-byte sectors), and the engine has to recover to a correct state. 400 seeded crash runs per test build, half of which crash a second time *during recovery*.
@@ -60,7 +62,7 @@ Insert keys with 32-byte values in transactions of 1-1000 puts, then checkpoint.
 | random | either | 1 | 1.1 | 113.0 | 2289 | 59k |
 | random | either | 1000 | 602.5 | 64.4 | 2289 | 108k |
 
-Page counts and write amplification are deterministic and reproduce exactly. `inserts/s` comes from a single run on a 2-vCPU cloud VM with fsync off; it varies by machine and is shown only to compare rows with each other.
+Page counts and write amplification are deterministic and reproduce exactly; CI re-runs the benchmark and checks them (`bench/check.sh`). `inserts/s` comes from a single run on a 2-vCPU cloud VM with fsync off; it varies by machine and is shown only to compare rows with each other.
 
 **Findings**
 1. Logging full 4 KiB page images costs ~110× write amplification at one key per transaction, regardless of key order.

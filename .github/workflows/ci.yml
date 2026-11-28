@@ -9,3 +9,5 @@ jobs:
       - run: make test
       - run: make test-asan
       - run: sudo apt-get install -y valgrind && make valgrind
+      - name: Benchmark numbers in the README reproduce (write amplification and page counts)
+        run: make build/bench && ./bench/check.sh
