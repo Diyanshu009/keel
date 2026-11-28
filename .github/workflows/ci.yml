@@ -11,3 +11,5 @@ jobs:
       - run: sudo apt-get install -y valgrind && make valgrind
       - name: Benchmark numbers in the README reproduce (write amplification and page counts)
         run: make build/bench && ./bench/check.sh
+      - name: Crash tests catch each of the three protocol mutations
+        run: python3 tests/mutations.py 200

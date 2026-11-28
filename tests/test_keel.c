@@ -250,8 +250,14 @@ static int matches(keel *db, const model_t *m) {
     return 1;
 }
 
+/* Crash-point choice. Uniform points rarely land inside the few I/Os around a
+ * checkpoint, where ordering bugs live (the checkpoint-order mutation was caught
+ * in 11 of 400 uniform runs). In "mixed" mode every third run crashes within
+ * 3 operations of a log truncation recorded in the dry run. */
+static int steer_mode = 1; /* 0 = uniform only, 1 = mixed */
+
 static void test_crash(int runs) {
-    int crashed = 0, inflight_runs = 0, inflight_survived = 0, double_crash = 0;
+    int crashed = 0, inflight_runs = 0, inflight_survived = 0, double_crash = 0, steered = 0;
     for (int run = 1; run <= runs; run++) {
         uint64_t seed = (uint64_t)run;
         model_t C, T;
@@ -261,11 +267,20 @@ static void test_crash(int runs) {
         keel_vfs *dry = keel_sim_new();
         workload(dry, seed, &C, &T, &inflight);
         uint64_t total = keel_sim_ops(dry);
+        uint64_t trunc[256];
+        size_t ntrunc = keel_sim_truncates(dry, trunc, 256);
+        if (ntrunc > 256) ntrunc = 256;
         keel_sim_free(dry);
 
         keel_vfs *vfs = keel_sim_new();
         rs = seed * 7 + 3;
-        keel_sim_crash_after(vfs, 1 + rnd() % total);
+        uint64_t at = 1 + rnd() % total;
+        if (steer_mode && run % 3 == 0 && ntrunc > 0) {
+            uint64_t t = trunc[rnd() % ntrunc];
+            at = t + 3 > 6 ? t - 3 + rnd() % 7 : 1 + rnd() % (t + 3);
+            steered++;
+        }
+        keel_sim_crash_after(vfs, at);
         int did = workload(vfs, seed, &C, &T, &inflight);
         crashed += did;
         keel_sim_crash(vfs, seed);
@@ -301,12 +316,13 @@ static void test_crash(int runs) {
         keel_close(db);
         keel_sim_free(vfs);
     }
-    printf("  crash runs: %d (%d crashed mid-workload, %d also crashed during recovery)\n", runs, crashed, double_crash);
+    printf("  crash runs: %d (%d crashed mid-workload, %d also crashed during recovery, %d steered to a checkpoint)\n", runs, crashed, double_crash, steered);
     printf("  cut-off commits: %d, of which %d turned out durable\n", inflight_runs, inflight_survived);
 }
 
 int main(int argc, char **argv) {
     int runs = argc > 1 ? atoi(argv[1]) : 400;
+    if (argc > 2 && strcmp(argv[2], "uniform") == 0) steer_mode = 0;
     printf("node capacity: %s\n", SMALL_NODES ? "small (deep trees)" : "full");
     printf("basic\n");       test_basic();
     printf("model\n");       test_model();

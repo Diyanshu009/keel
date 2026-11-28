@@ -4,7 +4,7 @@ CPPFLAGS = -Iinclude -Isrc
 SRC      = src/storage.c src/btree.c src/crc32.c src/vfs_posix.c src/vfs_sim.c
 SMALL    = -DKEEL_LCAP=4 -DKEEL_ICAP=4
 
-.PHONY: all test test-asan valgrind bench clean
+.PHONY: all test test-asan valgrind bench mutations clean
 
 all: build/test build/test_small build/bench
 
@@ -35,6 +35,10 @@ valgrind: build/test_small
 
 bench: build/bench
 	./build/bench
+
+# Break the durability protocol three ways and check the crash tests notice each one.
+mutations:
+	python3 tests/mutations.py
 
 clean:
 	rm -rf build

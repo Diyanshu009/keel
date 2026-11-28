@@ -14,6 +14,7 @@ keel_vfs *keel_sim_new(void);
 void     keel_sim_free(keel_vfs *vfs);
 void     keel_sim_crash_after(keel_vfs *vfs, uint64_t nops); /* fail every I/O from the nth from now; 0 = never */
 uint64_t keel_sim_ops(keel_vfs *vfs);                        /* writes + syncs + truncates so far */
+size_t   keel_sim_truncates(keel_vfs *vfs, uint64_t *out, size_t max); /* op index of each truncate so far; returns the count */
 int      keel_sim_crashed(keel_vfs *vfs);
 void     keel_sim_crash(keel_vfs *vfs, uint64_t seed);       /* "reboot": decide what survived */
 

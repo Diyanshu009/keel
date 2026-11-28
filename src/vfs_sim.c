@@ -25,6 +25,8 @@ struct simfs {
     simfile files[SIM_MAX_FILES];
     uint64_t opcount, crash_at;
     int crashed;
+    uint64_t trunc_at[256]; /* op index of each truncate, for steering crash points */
+    size_t ntrunc;
 };
 
 static int tick(simfs *fs) {
@@ -92,6 +94,8 @@ static int s_write(keel_file *kf, const void *buf, size_t n, uint64_t off) {
 static int s_truncate(keel_file *kf, uint64_t size) {
     simfile *f = (simfile *)kf;
     if (tick(f->fs) < 0) return -1;
+    if (f->fs->ntrunc < sizeof f->fs->trunc_at / sizeof f->fs->trunc_at[0])
+        f->fs->trunc_at[f->fs->ntrunc++] = f->fs->opcount;
     if (size < f->vlen) f->vlen = size;
     else if (resize(&f->vol, &f->vlen, &f->vcap, size) < 0) return -1;
     return record(f, OP_TRUNCATE, size, 0, NULL);
@@ -154,6 +158,13 @@ void keel_sim_crash_after(keel_vfs *v, uint64_t n) {
     fs->crash_at = n ? fs->opcount + n : 0;
 }
 uint64_t keel_sim_ops(keel_vfs *v) { return ((simfs *)v)->opcount; }
+
+size_t keel_sim_truncates(keel_vfs *v, uint64_t *out, size_t max) {
+    simfs *fs = (simfs *)v;
+    size_t n = fs->ntrunc < max ? fs->ntrunc : max;
+    memcpy(out, fs->trunc_at, n * sizeof *out);
+    return fs->ntrunc;
+}
 int keel_sim_crashed(keel_vfs *v) { return ((simfs *)v)->crashed; }
 
 static uint64_t next(uint64_t *s) {
