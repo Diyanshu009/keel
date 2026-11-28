@@ -60,6 +60,8 @@ Insert keys with 32-byte values in transactions of 1-1000 puts, then checkpoint.
 | random | either | 1 | 1.1 | 113.0 | 2289 | 59k |
 | random | either | 1000 | 602.5 | 64.4 | 2289 | 108k |
 
+Page counts and write amplification are deterministic and reproduce exactly. `inserts/s` comes from a single run on a 2-vCPU cloud VM with fsync off; it varies by machine and is shown only to compare rows with each other.
+
 **Findings**
 1. Logging full 4 KiB page images costs ~110× write amplification at one key per transaction, regardless of key order.
 2. Batching amortizes that only when the keys in a batch share pages. Sequential keys: 116× → 6.8×. Random keys: 113× → 64×, because a 1000-key batch dirties ~600 distinct leaves and each is logged in full.
@@ -77,6 +79,7 @@ Finding 2 suggests the next experiment: log only the changed byte ranges of a pa
 - Crash simulation models lost/torn/reordered *unsynced* writes. It does not model a lying disk that loses synced data, or bit rot in the data file. Data pages have no checksums.
 
 ## Build and run
+Needs a C11 compiler (gcc or clang), make and a POSIX system (Linux or macOS). Valgrind is optional, for `make valgrind`.
 ```sh
 make test        # full-size nodes, then 4-entry nodes (deep trees, constant eviction)
 make test-asan   # AddressSanitizer + UBSan
