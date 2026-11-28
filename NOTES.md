@@ -42,5 +42,15 @@ Read in this order: `include/keel.h` → `src/storage.c` → `src/btree.c` → `
 3. Make the crash harness bias crash points toward checkpoints. Does the "truncate before sync" mutation get caught more often?
 4. Implement delta log records for leaf updates and re-run `bench`. How much of the 64× random-key amplification goes away?
 
+## What an experienced engineer will challenge (and honest answers)
+- **"Single-threaded."** Yes: no latches, no lock manager, one transaction at a time. Real engines spend most of their complexity there.
+- **"Full-page logging is wasteful."** Yes: ~104x write amplification for a one-key commit. ARIES-style physiological logging or group commit are the fixes.
+- **"No-steal limits transaction size."** A transaction must fit in the buffer pool; the test shows it fails cleanly, not that it's solved.
+- **"Your crash model is optimistic."** It assumes fsync is honest and that fsynced data survives. Real disks and filesystems have lied (see the 2018 PostgreSQL fsync-gate). There are no page checksums, so bit rot in the data file goes undetected.
+- **"Uniform crash points miss narrow windows."** The checkpoint-ordering mutation was caught in only 11/400 runs. Steering crash points at checkpoints is the open fix.
+- **"Deletes don't shrink the tree."** Empty leaves aren't merged or reused (no free list), so space isn't reclaimed.
+- **"Fixed-size entries: 8-byte integer keys, values up to 55 bytes (`KEEL_MAX_VALUE`)."** Variable-length keys and larger values would need slotted pages or overflow pages, which changes the layout and split logic.
+- **Throughput numbers are single runs** and vary across machines; write amplification and page counts are deterministic and reproduced exactly on 2026-11-28.
+
 ## Honest framing
 Say: "I built it with an AI pair programmer, and I can walk through any part of it." After you've done one of the exercises, you can say which part is yours.
