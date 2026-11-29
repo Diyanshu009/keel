@@ -2,7 +2,7 @@
 
 [![ci](https://github.com/Diyanshu009/keel/actions/workflows/ci.yml/badge.svg)](https://github.com/Diyanshu009/keel/actions/workflows/ci.yml)
 
-**Timeline:** originally developed Aug–Dec 2025; rebuilt and extended in Nov 2026.
+**Timeline:** Originally developed Aug–Dec 2025. This repository is a reconstructed version, rebuilt in Nov 2026.
 
 A small embedded key-value storage engine in C: an on-disk B+tree, a buffer pool, and a write-ahead log with transactions and crash recovery. About 1,200 lines of C including the crash simulator, no dependencies.
 
