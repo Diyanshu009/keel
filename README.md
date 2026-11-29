@@ -2,8 +2,6 @@
 
 [![ci](https://github.com/Diyanshu009/keel/actions/workflows/ci.yml/badge.svg)](https://github.com/Diyanshu009/keel/actions/workflows/ci.yml)
 
-**Timeline:** Originally developed Aug–Dec 2025. This repository is a reconstructed version, rebuilt in Nov 2026.
-
 A small embedded key-value storage engine in C: an on-disk B+tree, a buffer pool, and a write-ahead log with transactions and crash recovery. About 1,200 lines of C including the crash simulator, no dependencies.
 
 Its main feature is how it's tested. A simulated file system cuts power at a random I/O operation, keeps an arbitrary subset of the unsynced writes (torn to 512-byte sectors), and the engine has to recover to a correct state. 400 seeded crash runs per test build, half of which crash a second time *during recovery*.
@@ -114,4 +112,5 @@ docs/FORMAT.md       byte layout of pages and log records
 
 Changes are listed in [CHANGES.md](CHANGES.md).
 
-keel was written with an AI pair programmer (Claude), which is why most commits are authored by Claude.
+## History
+Originally developed Aug–Dec 2025. The code and results in this repository are from a rebuild in November 2026, written with an AI pair programmer (Claude), which is why most commits are authored by Claude.
