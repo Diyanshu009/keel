@@ -2,6 +2,8 @@
 
 [![ci](https://github.com/Diyanshu009/keel/actions/workflows/ci.yml/badge.svg)](https://github.com/Diyanshu009/keel/actions/workflows/ci.yml)
 
+**Timeline:** started Fall 2025; rebuilt and expanded in November 2026.
+
 A small embedded key-value storage engine in C: an on-disk B+tree, a buffer pool, and a write-ahead log with transactions and crash recovery. About 1,200 lines of C including the crash simulator, no dependencies.
 
 Its main feature is how it's tested. A simulated file system cuts power at a random I/O operation, keeps an arbitrary subset of the unsynced writes (torn to 512-byte sectors), and the engine has to recover to a correct state. 400 seeded crash runs per test build, half of which crash a second time *during recovery*.
