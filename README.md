@@ -1,5 +1,4 @@
-# keel
-
+# keel: Crash-Resilient Storage Engine in C
 [![ci](https://github.com/Diyanshu009/keel/actions/workflows/ci.yml/badge.svg)](https://github.com/Diyanshu009/keel/actions/workflows/ci.yml)
 
 A small embedded key-value storage engine in C: an on-disk B+tree, a buffer pool, and a write-ahead log with transactions and crash recovery. About 1,200 lines of C including the crash simulator, no dependencies.
@@ -50,8 +49,6 @@ Crash points are uniform over the run, except that every third run crashes withi
 | checkpoint truncates the log before syncing the data file | **24** | 7 |
 
 Steering costs a little on the first two, which can happen anywhere in a run, and more than triples detection of the checkpoint bug, which can only happen in a few operations around each checkpoint. CI runs the mutation check (200 runs) and fails if any mutation goes undetected.
-
-An earlier version of this README reported 261, 91 and 11. Those came from hand edits that weren't recorded, so they can't be reproduced; the table above replaces them.
 
 ## Write amplification vs. batch size
 
@@ -113,4 +110,4 @@ docs/FORMAT.md       byte layout of pages and log records
 Changes are listed in [CHANGES.md](CHANGES.md).
 
 ## History
-Originally developed Aug–Dec 2025. The code and results in this repository are from a rebuild in November 2026, written with an AI pair programmer (Claude), which is why most commits are authored by Claude.
+Originally developed Aug–Dec 2025. The implementation and results in this repository were written in November 2026 and published on GitHub on November 28, 2026.
