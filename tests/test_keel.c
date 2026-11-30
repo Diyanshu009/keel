@@ -152,6 +152,51 @@ static void test_posix_reopen(void) {
     rmdir(dir);
 }
 
+/* A byte flipped in the data file after a clean close must be reported, never returned as data. */
+static void test_corruption(void) {
+    char dir[] = "/tmp/keel-test-XXXXXX";
+    CHECK(mkdtemp(dir) != NULL);
+    char path[256], dbf[300], walf[300];
+    snprintf(path, sizeof path, "%s/db", dir);
+    snprintf(dbf, sizeof dbf, "%s.db", path);
+    snprintf(walf, sizeof walf, "%s.wal", path);
+    uint8_t v[KEEL_MAX_VALUE];
+    enum { N = 3000 };
+    for (int trial = 0; trial < 50; trial++) {
+        keel *db;
+        unlink(dbf); unlink(walf);
+        CHECK(keel_open(keel_vfs_posix_nosync(), path, NULL, &db) == 0);
+        for (uint64_t i = 0; i < N; i++) CHECK(keel_put(db, i * 13, v, make_val(i * 13, 1, v)) == 0);
+        CHECK(keel_close(db) == 0);
+
+        FILE *f = fopen(dbf, "r+b");
+        CHECK(f != NULL);
+        fseek(f, 0, SEEK_END);
+        long size = ftell(f);
+        long off = (long)(rnd() % (uint64_t)size);
+        fseek(f, off, SEEK_SET);
+        int old = fgetc(f);
+        fseek(f, off, SEEK_SET);
+        fputc(old ^ (1 << (rnd() % 8)), f); /* flip one bit */
+        fclose(f);
+
+        if (keel_open(keel_vfs_posix_nosync(), path, NULL, &db) != 0) continue; /* meta page hit: refused */
+        int errors = 0;
+        for (uint64_t i = 0; i < N; i++) {
+            uint8_t got[KEEL_MAX_VALUE], want[KEEL_MAX_VALUE];
+            size_t glen = 0;
+            int r = keel_get(db, i * 13, got, &glen);
+            if (r < 0) { errors++; break; }        /* detected */
+            size_t wlen = make_val(i * 13, 1, want);
+            CHECK(r == 1 && glen == wlen && memcmp(got, want, wlen) == 0); /* never wrong data */
+        }
+        CHECK(errors == 1 || keel_check(db) < 0); /* the damaged page is unreachable by get only if check finds it */
+        keel_abandon(db);
+    }
+    unlink(dbf); unlink(walf);
+    rmdir(dir);
+}
+
 /* ascending and descending inserts, under both split policies */
 static void test_ordered(void) {
     enum { N = 30000 };
@@ -329,6 +374,7 @@ int main(int argc, char **argv) {
     printf("rollback\n");    test_rollback();
     printf("posix reopen\n"); test_posix_reopen();
     printf("txn larger than pool\n"); test_txn_larger_than_pool();
+    printf("corruption\n");  test_corruption();
     printf("ordered inserts\n"); test_ordered();
     printf("crash\n");       test_crash(runs);
     if (failures) { printf("FAILED: %d\n", failures); return 1; }

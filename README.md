@@ -81,7 +81,7 @@ Finding 2 suggests the next experiment: log only the changed byte ranges of a pa
 - 8-byte integer keys; values up to 55 bytes, stored inline.
 - Deletes don't rebalance or free pages; there is no free list.
 - A transaction's pages must fit in the buffer pool (a consequence of no-steal). Oversized transactions fail cleanly; that is tested.
-- Crash simulation models lost/torn/reordered *unsynced* writes. It does not model a lying disk that loses synced data, or bit rot in the data file. Data pages have no checksums.
+- Crash simulation models lost/torn/reordered *unsynced* writes. It does not model a lying disk that loses synced data. Data pages carry a CRC-32, so bit rot in the data file is detected and the database stops instead of returning wrong values; it can't repair the page.
 
 ## Build and run
 Needs a C11 compiler (gcc or clang), make and a POSIX system (Linux or macOS). Valgrind is optional, for `make valgrind`.

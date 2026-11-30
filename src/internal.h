@@ -6,7 +6,8 @@
 #define PAGE_SIZE 4096
 #define META_PGNO 0
 #define KEEL_MAGIC 0x4b45454cu /* "KEEL" */
-#define KEEL_VERSION 1
+#define KEEL_VERSION 2 /* 2: CRC-32 of bytes 0..4091 stored in the last 4 bytes of every data page */
+#define PAGE_CRC_OFF (PAGE_SIZE - 4)
 
 typedef struct meta_page {
     uint32_t magic, version;

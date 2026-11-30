@@ -54,7 +54,22 @@ static void hash_remove(keel *k, int fi) {
     }
 }
 
-static int write_db_page(keel *k, uint32_t pgno, const uint8_t *data) {
+/* The last 4 bytes of every page are unused by the tree and meta layouts; they hold a CRC of the
+ * rest, so a page damaged after it reached the data file is caught on read instead of trusted. */
+static uint32_t page_crc(const uint8_t *data) { return keel_crc32(data, PAGE_CRC_OFF); }
+
+static int page_ok(const uint8_t *data) {
+    uint32_t stored;
+    memcpy(&stored, data + PAGE_CRC_OFF, 4);
+    if (stored == page_crc(data)) return 1;
+    for (size_t i = 0; i < PAGE_SIZE; i++) /* an all-zero page was allocated but never written */
+        if (data[i]) return 0;
+    return 1;
+}
+
+static int write_db_page(keel *k, uint32_t pgno, uint8_t *data) {
+    uint32_t c = page_crc(data);
+    memcpy(data + PAGE_CRC_OFF, &c, 4);
     if (k->db->ops->write(k->db, data, PAGE_SIZE, (uint64_t)pgno * PAGE_SIZE) < 0) return -1;
     k->stats.db_bytes += PAGE_SIZE;
     return 0;
@@ -101,6 +116,7 @@ int pg_get(keel *k, uint32_t pgno) {
     long r = k->db->ops->read(k->db, k->frames[i].data, PAGE_SIZE, (uint64_t)pgno * PAGE_SIZE);
     if (r < 0) return fail(k);
     if (r < PAGE_SIZE) memset(k->frames[i].data + r, 0, PAGE_SIZE - (size_t)r);
+    else if (!page_ok(k->frames[i].data)) return fail(k); /* corrupted on disk: stop trusting the file */
     frame_setup(k, i, pgno);
     return i;
 }
@@ -375,7 +391,8 @@ int keel_open(keel_vfs *vfs, const char *path, const keel_options *opt, keel **o
     } else {
         int m = pg_get(k, META_PGNO);
         if (m < 0) goto fail;
-        int ok = ((meta_page *)pg_data(k, m))->magic == KEEL_MAGIC;
+        meta_page *mp = (meta_page *)pg_data(k, m);
+        int ok = mp->magic == KEEL_MAGIC && mp->version == KEEL_VERSION;
         pg_unpin(k, m);
         if (!ok) goto fail;
     }

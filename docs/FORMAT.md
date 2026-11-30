@@ -6,12 +6,14 @@ keel keeps two files: `<name>.db` (pages) and `<name>.wal` (log). Everything is 
 
 A sequence of 4096-byte pages. Page *n* starts at byte `n * 4096`.
 
+The last 4 bytes of every page (offset 4092) hold a CRC-32 of bytes 0–4091, written each time the page goes to the data file. Both tree layouts end at or before byte 4092, so the field never overlaps data. A page whose CRC doesn't match is treated as corruption: the read fails and the handle stops accepting operations. An all-zero page counts as valid, since it was allocated but never written.
+
 ### Page 0: meta
 
 | offset | size | field | notes |
 |---:|---:|---|---|
 | 0 | 4 | magic | `0x4b45454c` ("KEEL") |
-| 4 | 4 | version | 1 |
+| 4 | 4 | version | 2 (version 1 files had no page checksums and are refused) |
 | 8 | 4 | root | page number of the B+tree root |
 | 12 | 4 | npages | pages allocated so far. There is no free list, so this only grows |
 
@@ -69,5 +71,5 @@ Replaying a page image twice gives the same page, so a crash during recovery is 
 
 ## What the format doesn't protect
 
-- Data pages carry no checksum. A page corrupted after it reached the data file (bit rot, a disk that loses synced data) is read back without complaint. The crash simulator doesn't model this either.
+- Page checksums detect corruption; they don't repair it. A damaged page makes the database refuse further work instead of returning wrong data, and there is no second copy to fall back on. A disk that silently loses a whole synced write can still roll a page back to an older valid version, which no per-page checksum can see.
 - The meta page is written in place. It is protected the same way as any other page, through its image in the log, but there is no second copy.
