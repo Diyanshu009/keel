@@ -44,8 +44,8 @@ Crash points are uniform over the run, except that every third run crashes withi
 
 | mutation | mixed (default) | uniform only |
 |---|---:|---:|
-| commit returns before the log is `fsync`ed | 192 | 222 |
-| recovery replays the unfinished transaction at the log tail | 69 | 73 |
+| commit returns before the log is `fsync`ed | 191 | 222 |
+| recovery replays the unfinished transaction at the log tail | 62 | 63 |
 | checkpoint truncates the log before syncing the data file | **24** | 7 |
 
 Steering costs a little on the first two, which can happen anywhere in a run, and more than triples detection of the checkpoint bug, which can only happen in a few operations around each checkpoint. CI runs the mutation check (200 runs) and fails if any mutation goes undetected.
