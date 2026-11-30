@@ -27,7 +27,7 @@ test: build/test build/test_small
 	./build/test_small
 
 test-asan: | build
-	$(CC) $(CPPFLAGS) -O1 -g -std=c11 -fsanitize=address,undefined -fno-omit-frame-pointer $(SMALL) -o build/test_asan $(SRC) tests/test_keel.c
+	$(CC) $(CPPFLAGS) -O1 -g -std=c11 -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer $(SMALL) -o build/test_asan $(SRC) tests/test_keel.c
 	./build/test_asan 200
 
 valgrind: build/test_small

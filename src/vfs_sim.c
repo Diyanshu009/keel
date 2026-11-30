@@ -106,7 +106,7 @@ static int s_sync(keel_file *kf) {
     if (tick(f->fs) < 0) return -1;
     uint8_t *d = malloc(f->vlen ? f->vlen : 1);
     if (!d) return -1;
-    memcpy(d, f->vol, f->vlen);
+    if (f->vlen) memcpy(d, f->vol, f->vlen); /* vol is NULL while the file is empty */
     free(f->dur);
     f->dur = d;
     f->dlen = f->vlen;
