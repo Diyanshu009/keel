@@ -108,3 +108,7 @@ docs/FORMAT.md       byte layout of pages and log records
 ```
 
 Changes are listed in [CHANGES.md](CHANGES.md).
+
+## Timeline
+- **Original development:** August–December 2025
+- **This repository:** code written in November 2026, published on GitHub on November 28, 2026
